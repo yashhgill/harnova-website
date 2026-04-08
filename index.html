@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HarNova</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #f5c842; --orange: #ff6b35; --blue: #0d1b3e;
+    --deep: #070d1f; --white: #eef2ff; --glow: #4fc3f7;
+  }
+  html, body { width:100%; overflow-x:hidden; background:var(--deep); font-family:'Exo 2',sans-serif; color:var(--white); }
+  #canvas { position:fixed; inset:0; z-index:0; }
+  .nebula { position:fixed; border-radius:50%; filter:blur(80px); opacity:.18; pointer-events:none; z-index:1; }
+  .nebula-1 { width:600px;height:600px;background:#1a3cff;top:-200px;left:-150px;animation:drift1 18s ease-in-out infinite alternate; }
+  .nebula-2 { width:500px;height:500px;background:#8b0fff;bottom:-150px;right:-100px;animation:drift2 22s ease-in-out infinite alternate; }
+  .nebula-3 { width:350px;height:350px;background:#ff4444;top:40%;left:55%;animation:drift1 14s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform:translate(60px,40px); } }
+  @keyframes drift2 { to { transform:translate(-50px,-60px); } }
+  .shoot { position:fixed;width:120px;height:1px;background:linear-gradient(to right,transparent,white);border-radius:999px;opacity:0;z-index:3;animation:shoot var(--d,6s) var(--delay,0s) linear infinite;top:var(--y,20%);left:-140px;transform:rotate(20deg); }
+  @keyframes shoot { 0%{left:-160px;opacity:0}10%{opacity:.9}80%{opacity:.9}100%{left:110vw;opacity:0} }
+  .orbit-ring { position:fixed;top:50%;left:50%;width:500px;height:500px;border-radius:50%;border:1px dashed rgba(79,195,247,.12);transform:translate(-50%,-50%) rotateX(72deg);pointer-events:none;animation:orbitSpin 30s linear infinite;z-index:1; }
+  @keyframes orbitSpin { to { transform:translate(-50%,-50%) rotateX(72deg) rotateZ(360deg); } }
+
+  /* PAGE */
+  .page { position:relative;z-index:2; }
+
+  /* HERO */
+  .hero { min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center; }
+  .rocket-wrapper { position:relative;width:340px;height:460px;margin-bottom:40px;animation:float 6s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0px) rotate(-1deg)}50%{transform:translateY(-22px) rotate(1deg)} }
+  .rocket-svg { position:absolute;top:0;left:50%;transform:translateX(-50%);width:160px;filter:drop-shadow(0 0 18px rgba(79,195,247,.6)) drop-shadow(0 0 40px rgba(255,107,53,.35)); }
+  .astronaut-svg { position:absolute;bottom:0;right:10px;width:100px;animation:tumble 8s ease-in-out infinite;transform-origin:30px 30px;filter:drop-shadow(0 0 8px rgba(79,195,247,.5)); }
+  @keyframes tumble { 0%{transform:rotate(-8deg) translate(0,0)}30%{transform:rotate(12deg) translate(-6px,-8px)}60%{transform:rotate(-5deg) translate(4px,4px)}100%{transform:rotate(-8deg) translate(0,0)} }
+  .tether { position:absolute;bottom:70px;left:50%;width:2px;height:110px;background:linear-gradient(to bottom,rgba(255,255,255,.05),rgba(255,255,255,.55),rgba(255,255,255,.05));border-radius:2px;transform-origin:top center;animation:ropeWave 8s ease-in-out infinite; }
+  @keyframes ropeWave { 0%,100%{transform:rotate(-12deg) skewX(-4deg)}40%{transform:rotate(10deg) skewX(6deg)}70%{transform:rotate(-6deg) skewX(-2deg)} }
+  .brand { font-family:'Orbitron',sans-serif;font-size:clamp(3rem,10vw,6.5rem);font-weight:900;letter-spacing:.08em;background:linear-gradient(135deg,#fff 0%,var(--glow) 40%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;position:relative;animation:fadein 1.2s ease both; }
+  .brand::after { content:'HarNova';position:absolute;inset:0;background:linear-gradient(135deg,#fff 0%,var(--glow) 40%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:blur(18px);opacity:.45;z-index:-1; }
+  .tagline { margin-top:14px;font-size:clamp(.85rem,2.5vw,1.15rem);font-weight:300;letter-spacing:.25em;text-transform:uppercase;color:rgba(200,220,255,.65);animation:fadein 1.6s ease both; }
+  .cta-group { display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:40px;animation:fadein 2s ease both; }
+  .btn { font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;padding:14px 36px;border-radius:50px;border:none;cursor:pointer;transition:transform .2s,box-shadow .2s; }
+  .btn:hover { transform:translateY(-3px); }
+  .btn-primary { background:linear-gradient(135deg,var(--orange),var(--gold));color:#0d0d0d;box-shadow:0 0 28px rgba(255,107,53,.55); }
+  .btn-primary:hover { box-shadow:0 0 45px rgba(255,107,53,.8); }
+  .btn-secondary { background:transparent;color:var(--glow);border:1.5px solid var(--glow);box-shadow:0 0 16px rgba(79,195,247,.2); }
+  .btn-secondary:hover { box-shadow:0 0 28px rgba(79,195,247,.5); }
+  .badge { margin-top:52px;display:inline-flex;align-items:center;gap:8px;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(200,220,255,.4);animation:fadein 2.4s ease both; }
+  .badge-dot { width:6px;height:6px;border-radius:50%;background:var(--glow);animation:blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.2} }
+  @keyframes fadein { from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)} }
+
+  /* scroll cue */
+  .scroll-cue { margin-top:30px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;animation:fadein 3s ease both;opacity:.5;transition:opacity .2s; }
+  .scroll-cue:hover { opacity:1; }
+  .scroll-cue span { font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--glow); }
+  .chevron { width:20px;height:20px;border-right:2px solid var(--glow);border-bottom:2px solid var(--glow);transform:rotate(45deg);animation:bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translateY(5px)} }
+
+  /* CONTACT SECTION */
+  .contact-section {
+    padding: 100px 20px 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .section-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: .65rem;
+    letter-spacing: .35em;
+    text-transform: uppercase;
+    color: var(--glow);
+    margin-bottom: 12px;
+    opacity: .8;
+  }
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff 0%, var(--glow) 60%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .section-sub {
+    font-size: .95rem;
+    color: rgba(200,220,255,.5);
+    letter-spacing: .05em;
+    margin-bottom: 52px;
+    text-align: center;
+  }
+  .section-sub a {
+    color: var(--glow);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(79,195,247,.3);
+    transition: border-color .2s;
+  }
+  .section-sub a:hover { border-color: var(--glow); }
+
+  /* FORM CARD */
+  .form-card {
+    width: 100%;
+    max-width: 560px;
+    background: rgba(10, 20, 55, 0.65);
+    border: 1px solid rgba(79,195,247,.18);
+    border-radius: 20px;
+    padding: 44px 40px;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 0 60px rgba(79,195,247,.07), inset 0 1px 0 rgba(255,255,255,.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(79,195,247,.12), transparent 70%);
+    pointer-events: none;
+  }
+  .form-card::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -40px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(245,200,66,.08), transparent 70%);
+    pointer-events: none;
+  }
+
+  .form-row { margin-bottom: 22px; }
+  .form-row label {
+    display: block;
+    font-size: .7rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(160,190,240,.7);
+    margin-bottom: 8px;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .form-row input,
+  .form-row textarea {
+    width: 100%;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(79,195,247,.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'Exo 2', sans-serif;
+    font-size: .95rem;
+    color: var(--white);
+    outline: none;
+    transition: border-color .25s, box-shadow .25s, background .25s;
+    resize: none;
+  }
+  .form-row input::placeholder,
+  .form-row textarea::placeholder { color: rgba(160,190,255,.3); }
+  .form-row input:focus,
+  .form-row textarea:focus {
+    border-color: var(--glow);
+    background: rgba(79,195,247,.05);
+    box-shadow: 0 0 0 3px rgba(79,195,247,.1);
+  }
+  .form-row textarea { height: 130px; }
+
+  .form-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:480px) { .form-two-col { grid-template-columns:1fr; } .form-card { padding:32px 24px; } }
+
+  .submit-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 16px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: .85rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--orange), var(--gold));
+    color: #0d0d0d;
+    box-shadow: 0 0 28px rgba(255,107,53,.45);
+    transition: transform .2s, box-shadow .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 0 45px rgba(255,107,53,.7); }
+  .submit-btn:active { transform: translateY(0); }
+
+  /* SUCCESS STATE */
+  .success-msg {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    text-align: center;
+  }
+  .success-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--orange), var(--gold));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    box-shadow: 0 0 30px rgba(255,107,53,.5);
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes popIn { from{transform:scale(0)}to{transform:scale(1)} }
+  .success-title { font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white); }
+  .success-text { font-size:.9rem;color:rgba(200,220,255,.6);max-width:320px; }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    max-width: 560px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(79,195,247,.25), transparent);
+    margin: 0 auto 80px;
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 0 20px 60px;
+    font-size: .7rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: rgba(200,220,255,.2);
+    position: relative;
+    z-index: 2;
+  }
+  .footer span { color: rgba(200,220,255,.35); }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+<div class="nebula nebula-3"></div>
+<div class="shoot" style="--y:12%;--d:7s;--delay:0s"></div>
+<div class="shoot" style="--y:35%;--d:9s;--delay:3s"></div>
+<div class="shoot" style="--y:65%;--d:6s;--delay:5s"></div>
+<div class="shoot" style="--y:80%;--d:11s;--delay:1.5s"></div>
+<div class="orbit-ring"></div>
+
+<div class="page">
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="rocket-wrapper">
+      <svg class="rocket-svg" viewBox="0 0 160 280" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bodyGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#c8d8ff"/><stop offset="50%" stop-color="#eef2ff"/><stop offset="100%" stop-color="#8a9fcf"/></linearGradient>
+          <linearGradient id="nozzleGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#5a6a8a"/><stop offset="100%" stop-color="#2a3050"/></linearGradient>
+          <radialGradient id="windowGrad" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#a0e8ff"/><stop offset="100%" stop-color="#1b4080"/></radialGradient>
+          <linearGradient id="flameGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#fff176"/><stop offset="40%" stop-color="#ff6b35"/><stop offset="100%" stop-color="transparent"/></linearGradient>
+          <linearGradient id="flameGrad2" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#ffcc02"/><stop offset="100%" stop-color="transparent"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g filter="url(#glow)">
+          <ellipse cx="80" cy="248" rx="22" ry="32" fill="url(#flameGrad)" opacity=".9"><animate attributeName="ry" values="32;38;30;36;32" dur="0.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;.7;1;.8;.9" dur="0.35s" repeatCount="indefinite"/></ellipse>
+          <ellipse cx="80" cy="245" rx="11" ry="20" fill="url(#flameGrad2)" opacity=".95"><animate attributeName="ry" values="20;26;18;22;20" dur="0.3s" repeatCount="indefinite"/></ellipse>
+        </g>
+        <rect x="62" y="220" width="36" height="20" rx="4" fill="url(#nozzleGrad)"/>
+        <rect x="66" y="226" width="28" height="8" rx="3" fill="#3a4570" opacity=".6"/>
+        <polygon points="40,200 58,180 58,220" fill="#8a9fcf" opacity=".9"/>
+        <polygon points="40,200 58,180 58,220" fill="url(#bodyGrad)" opacity=".3"/>
+        <polygon points="120,200 102,180 102,220" fill="#8a9fcf" opacity=".9"/>
+        <polygon points="120,200 102,180 102,220" fill="url(#bodyGrad)" opacity=".3"/>
+        <rect x="58" y="80" width="44" height="148" rx="6" fill="url(#bodyGrad)"/>
+        <line x1="80" y1="90" x2="80" y2="220" stroke="rgba(100,130,200,.25)" stroke-width="1"/>
+        <line x1="60" y1="140" x2="100" y2="140" stroke="rgba(100,130,200,.25)" stroke-width="1"/>
+        <line x1="60" y1="170" x2="100" y2="170" stroke="rgba(100,130,200,.25)" stroke-width="1"/>
+        <path d="M58,80 Q58,20 80,8 Q102,20 102,80 Z" fill="url(#bodyGrad)"/>
+        <ellipse cx="73" cy="40" rx="5" ry="10" fill="white" opacity=".2" transform="rotate(-15,73,40)"/>
+        <circle cx="80" cy="118" r="16" fill="#2a3a6a" stroke="#9ab0d0" stroke-width="2"/>
+        <circle cx="80" cy="118" r="13" fill="url(#windowGrad)"/>
+        <ellipse cx="75" cy="113" rx="4" ry="6" fill="white" opacity=".22" transform="rotate(-20,75,113)"/>
+        <text x="80" y="160" font-family="Orbitron,sans-serif" font-size="7" fill="#c0d0ff" text-anchor="middle" letter-spacing="1" opacity=".85">HarNova</text>
+        <circle cx="65" cy="95" r="1.5" fill="#c0d8ff" opacity=".5"/>
+        <circle cx="95" cy="95" r="1.5" fill="#c0d8ff" opacity=".5"/>
+      </svg>
+      <div class="tether"></div>
+      <svg class="astronaut-svg" viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="suitGrad" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#ddeeff"/><stop offset="100%" stop-color="#8899bb"/></radialGradient>
+          <radialGradient id="helmetGrad" cx="38%" cy="30%" r="60%"><stop offset="0%" stop-color="#7dd4f8"/><stop offset="60%" stop-color="#1b4c80"/><stop offset="100%" stop-color="#0a1a40"/></radialGradient>
+        </defs>
+        <rect x="28" y="52" width="44" height="44" rx="12" fill="url(#suitGrad)" stroke="#aabbd0" stroke-width="1.5"/>
+        <rect x="36" y="60" width="28" height="20" rx="5" fill="#c0d5f0" stroke="#9ab0cc" stroke-width="1"/>
+        <circle cx="44" cy="68" r="3" fill="#4fc3f7" opacity=".8"/>
+        <circle cx="56" cy="68" r="3" fill="#f5c842" opacity=".8"/>
+        <rect x="40" y="74" width="20" height="3" rx="1.5" fill="#7fb8d0" opacity=".7"/>
+        <rect x="14" y="54" width="16" height="34" rx="8" fill="url(#suitGrad)" stroke="#aabbd0" stroke-width="1.5"/>
+        <ellipse cx="22" cy="91" rx="8" ry="6" fill="#c0d5f0" stroke="#9ab0cc" stroke-width="1"/>
+        <rect x="70" y="48" width="16" height="36" rx="8" fill="url(#suitGrad)" stroke="#aabbd0" stroke-width="1.5" transform="rotate(18,78,66)"/>
+        <ellipse cx="86" cy="72" rx="8" ry="6" fill="#c0d5f0" stroke="#9ab0cc" stroke-width="1"/>
+        <rect x="32" y="90" width="16" height="32" rx="8" fill="url(#suitGrad)" stroke="#aabbd0" stroke-width="1.5"/>
+        <rect x="52" y="90" width="16" height="32" rx="8" fill="url(#suitGrad)" stroke="#aabbd0" stroke-width="1.5"/>
+        <ellipse cx="40" cy="122" rx="10" ry="6" fill="#8899bb"/>
+        <ellipse cx="60" cy="122" rx="10" ry="6" fill="#8899bb"/>
+        <circle cx="50" cy="36" r="24" fill="#334466" stroke="#9ab0cc" stroke-width="2"/>
+        <circle cx="50" cy="36" r="20" fill="url(#helmetGrad)"/>
+        <ellipse cx="43" cy="28" rx="6" ry="9" fill="white" opacity=".18" transform="rotate(-20,43,28)"/>
+        <circle cx="50" cy="36" r="24" fill="none" stroke="#c0d8f0" stroke-width="2.5" stroke-dasharray="8 4"/>
+        <rect x="38" y="52" width="8" height="28" rx="3" fill="#9aaabb" stroke="#7a8ea0" stroke-width="1" transform="translate(0,-2)"/>
+      </svg>
+    </div>
+
+    <div class="brand">HarNova.my</div>
+    <div class="tagline">Beyond the horizon · Mission incoming</div>
+    <div class="cta-group">
+      <button class="btn btn-primary" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Launch Mission</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Get In Touch</button>
+    </div>
+    <div class="badge"><span class="badge-dot"></span>Coming Soon · Stay on frequency</div>
+    <div class="scroll-cue" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">
+      <span>Transmit</span>
+      <div class="chevron"></div>
+    </div>
+  </section>
+
+  <!-- ── CONTACT ── -->
+  <section class="contact-section" id="contact">
+    <div class="section-label">📡 Open Frequency</div>
+    <div class="section-title">Make Contact</div>
+    <div class="section-sub">Drop us a message — we'll respond at light speed.<br/>Or beam directly to <a href="mailto:yashchaal99@gmail.com">yashchaal99@gmail.com</a></div>
+
+    <div class="form-card">
+      <div id="formContent">
+        <div class="form-two-col">
+          <div class="form-row">
+            <label>Your Name</label>
+            <input type="text" id="fname" placeholder="Commander…" />
+          </div>
+          <div class="form-row">
+            <label>Your Email</label>
+            <input type="email" id="femail" placeholder="you@galaxy.com" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Subject</label>
+          <input type="text" id="fsubject" placeholder="Mission briefing…" />
+        </div>
+        <div class="form-row">
+          <label>Message</label>
+          <textarea id="fmessage" placeholder="Transmitting from sector…"></textarea>
+        </div>
+        <button class="submit-btn" onclick="handleSubmit()">
+          <span>🚀</span> Transmit Message
+        </button>
+      </div>
+
+      <div class="success-msg" id="successMsg">
+        <div class="success-icon">🛸</div>
+        <div class="success-title">Message Transmitted!</div>
+        <div class="success-text">Your signal has been received. We'll be in touch faster than the speed of light.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <footer class="footer">
+    © 2025 <span>HarNova</span> · Exploring the infinite
+  </footer>
+</div>
+
+<script>
+// Starfield
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H, stars = [];
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = document.body.scrollHeight; }
+function makeStar() {
+  return { x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.6+0.2,
+    base:Math.random()*.7+.3, phase:Math.random()*Math.PI*2,
+    speed:Math.random()*.008+.003, color:['#fff','#c8d8ff','#ffe8aa','#ccddff'][Math.floor(Math.random()*4)] };
+}
+function init() { resize(); stars = Array.from({length:380}, makeStar); }
+function draw(t) {
+  ctx.clearRect(0,0,W,H);
+  stars.forEach(s => {
+    const alpha = s.base*(.5+.5*Math.sin(t*s.speed+s.phase));
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle = s.color; ctx.globalAlpha = alpha; ctx.fill();
+    if(s.r>1.2){ctx.globalAlpha=alpha*.4;ctx.strokeStyle=s.color;ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(s.x-s.r*3,s.y);ctx.lineTo(s.x+s.r*3,s.y);ctx.moveTo(s.x,s.y-s.r*3);ctx.lineTo(s.x,s.y+s.r*3);ctx.stroke();}
+  }); ctx.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+window.addEventListener('resize', ()=>{ init(); });
+init(); requestAnimationFrame(draw);
+
+// Form
+function handleSubmit() {
+  const name    = document.getElementById('fname').value.trim();
+  const email   = document.getElementById('femail').value.trim();
+  const subject = document.getElementById('fsubject').value.trim();
+  const message = document.getElementById('fmessage').value.trim();
+
+  if (!name || !email || !message) {
+    const inputs = [
+      {id:'fname',val:name}, {id:'femail',val:email}, {id:'fmessage',val:message}
+    ];
+    inputs.forEach(({id,val})=>{
+      const el = document.getElementById(id);
+      if(!val){ el.style.borderColor='rgba(255,107,53,.7)'; el.style.boxShadow='0 0 0 3px rgba(255,107,53,.15)'; }
+      else { el.style.borderColor=''; el.style.boxShadow=''; }
+    });
+    return;
+  }
+
+  // Build mailto link
+  const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+  const mailto = `mailto:yashchaal99@gmail.com?subject=${encodeURIComponent(subject || 'HarNova Inquiry — ' + name)}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailto;
+
+  // Show success
+  document.getElementById('formContent').style.display = 'none';
+  const s = document.getElementById('successMsg');
+  s.style.display = 'flex';
+}
+</script>
+</body>
+</html>
